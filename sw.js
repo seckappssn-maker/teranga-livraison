@@ -1,6 +1,6 @@
 // Teranga Livraison : ouverture sans internet + avis des nouvelles courses (Seck Apps)
-const CACHE = 'teranga-livraison-v1';
-const BASE = ['./', './index.html', './commande.html', './icon-192.png', './apple-touch-icon.png',
+const CACHE = 'teranga-livraison-v2';
+const BASE = ['./', './index.html', './commande.html', './boutique.html', './icon-192.png', './apple-touch-icon.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'];
 
 self.addEventListener('install', e => {
@@ -19,7 +19,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.hostname.endsWith('supabase.co') || url.hostname.endsWith('supabase.in')) return;   // les données ne passent jamais par le cache
   if (req.mode === 'navigate') {
-    const page = url.pathname.endsWith('commande.html') ? './commande.html' : './';
+    const page = url.pathname.endsWith('commande.html') ? './commande.html' : url.pathname.endsWith('boutique.html') ? './boutique.html' : './';
     e.respondWith(fromNetwork(req, 6000).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(page, copy)); } return r; })
       .catch(() => caches.match(page).then(r => r || caches.match('./'))));
     return;

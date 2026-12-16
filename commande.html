@@ -693,7 +693,7 @@ function payWaitHtml(wl){if(!wl.length)return '';
 function qrPick(k,inp,lab){const u=S.ent[k];return '<div class="f"><span>'+lab+'</span><label class="qrpick" for="'+inp+'">'+(imgOk(u)?'<img src="'+esc(u)+'" alt="'+lab+'">':'<span>+ Ajouter</span>')+'</label>'+(u?'<button type="button" class="b b-bad b-sm" data-a="imgDel" data-v="'+k+'">Retirer</button>':'')+'</div>';}
 function contactHtml(c,full){
   const p=c.cli&&c.cli.tel;let h='';
-  if(p)h+='<div class="who"><span>👤 '+esc(c.cli.nom||'Client')+' · <span class="num" style="font-size:15px">'+telFmt(p)+'</span></span>'+(full?'<a class="b b-line b-sm" href="'+telLink(p)+'">📞 Appeler</a><a class="b b-line b-sm" href="'+waLink(p)+'" target="_blank" rel="noopener">💬</a>':'')+'</div>';
+  if(p)h+='<div class="who"><span>👤 '+esc(c.cli.nom||'Client')+' · <span class="num" style="font-size:15px">'+telFmt(p)+'</span></span>'+(full?'<a class="b b-line b-sm" href="'+telLink(p)+'">📞 Appeler</a><a class="b b-line b-sm" href="'+waLink(p)+'" target="_blank" rel="noopener">💬 WhatsApp</a>':'')+'</div>';
   if(c.dest&&c.dest.tel)h+='<div class="who"><span>📍 Reçoit : '+esc(c.dest.nom||'')+' <span class="num" style="font-size:15px">'+telFmt(c.dest.tel)+'</span></span>'+(full?'<a class="b b-line b-sm" href="'+telLink(c.dest.tel)+'">📞</a>':'')+'</div>';
   if(c.note)h+='<div class="small muted">📝 '+esc(c.note)+'</div>';
   return h;
@@ -899,6 +899,7 @@ function capoReglages(app){
   const f=ACC&&ACC.formule||'essentiel';const FN={essentiel:'Essentiel · 5 000 F/mois · 3 livreurs, 1 zone',pro:'Pro · 10 000 F/mois · 10 livreurs, 3 zones',premium:'Premium · 15 000 F/mois · sans limite'};
   app.innerHTML=accBanner()+
     '<h3 style="margin-top:4px">Lien pour vos clients</h3><div class="card stack">'+(link?'<div class="linkbox">'+esc(link)+'</div><div class="row"><button class="b b-line b-sm" data-a="copyLink">Copier</button><a class="b b-go b-sm" target="_blank" rel="noopener" href="'+waShare('Pour vos livraisons et moto-taxi avec '+(e.nom||'nous')+' : envoyez un vocal ou écrivez ici 👉 '+link)+'">💬 Partager sur WhatsApp</a><button class="b b-line b-sm" data-a="codeEdit">Changer le nom du lien</button></div><div class="hint">Mettez ce lien dans votre statut WhatsApp, sur TikTok et Instagram. Les demandes arrivent toutes seules dans Courses.</div>':'<div class="hint">Dans la démo il n\'y a pas de lien. Créez votre compte pour avoir le vôtre.</div>')+'</div>'+
+    (link?'<h3>Lien pour vos boutiques</h3><div class="card stack"><div class="linkbox">'+esc(SITE+'boutique.html?c='+ACC.code)+'</div><div class="row"><button class="b b-line b-sm" data-a="copyLinkBoutique">Copier</button><a class="b b-go b-sm" target="_blank" rel="noopener" href="'+waShare('Boutiques : écrivez ici le numéro de votre client, le livreur l\'appelle et livre 👉 '+SITE+'boutique.html?c='+ACC.code)+'">💬 Partager sur WhatsApp</a></div><div class="hint">Pour les boutiques qui vous envoient des clients : elles écrivent le numéro, touchent « Envoyer », et le livreur appelle le client directement. Pas de mot de passe.</div></div>':'')+
     '<h3>Votre société</h3><form id="fEnt" class="card stack"><label class="f">Nom<input id="e_nom" value="'+esc(e.nom)+'"></label><label class="f">Numéro WhatsApp des clients<input id="e_tel" inputmode="tel" value="'+esc(telFmt(e.tel))+'"></label><button class="b b-sun" type="submit">Enregistrer</button></form>'+
     '<h3>Wave et Orange Money</h3><form id="fPay" class="card stack"><div class="hint">Vos numéros et codes QR. Si le client paie à la livraison par Wave ou Orange Money, le livreur lui montre votre code QR et votre numéro : l\'argent arrive directement chez vous, pas chez le livreur.</div>'+
     '<div class="grid2"><label class="f">Wave<input id="e_wave" inputmode="tel" value="'+esc(e.wave?telFmt(e.wave):'')+'" placeholder="77 000 00 00"></label><label class="f">Orange Money<input id="e_om" inputmode="tel" value="'+esc(e.om?telFmt(e.om):'')+'" placeholder="77 000 00 00"></label></div>'+
@@ -1275,6 +1276,7 @@ document.addEventListener('click',async e=>{
   if(a==='tDel'){put('set','ent',{tarifs:(S.ent.tarifs||[]).filter(t=>t.id!==id)});render();return;}
   if(a==='imgDel'){put('set','ent',{[el.dataset.v]:''});render();return;}
   if(a==='copyLink'){copy(SITE+'commande.html?c='+ACC.code,'Lien copié');return;}
+  if(a==='copyLinkBoutique'){copy(SITE+'boutique.html?c='+ACC.code,'Lien copié');return;}
   if(a==='codeEdit'){openSheet('Nom du lien','<form id="fCode" class="stack"><label class="f">Le mot à la fin du lien<input id="c_code" value="'+esc(ACC.code)+'" autocapitalize="none"></label><div class="hint">Lettres, chiffres et tirets. Attention : l\'ancien lien et l\'accès des livreurs changent aussi. Renvoyez-leur l\'accès.</div><div class="err" id="c_err"></div><button class="b b-sun b-big" type="submit">Enregistrer</button></form>');return;}
   if(a==='pushOn'){pushEnable();return;}
   if(a==='pushTest'){pushTest();return;}
