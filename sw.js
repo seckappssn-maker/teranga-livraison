@@ -1,5 +1,5 @@
 // Teranga Livraison : ouverture sans internet + avis des nouvelles courses (Seck Apps)
-const CACHE = 'teranga-livraison-v2';
+const CACHE = 'teranga-livraison-v3';
 const BASE = ['./', './index.html', './commande.html', './boutique.html', './icon-192.png', './apple-touch-icon.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'];
 

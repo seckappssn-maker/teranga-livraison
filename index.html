@@ -671,7 +671,18 @@ function payBox(m,amt){if(m!=='wave'&&m!=='om')return '';const e=S.ent||{},w=m==
 function payBlock(c){const o=payOpts();if(o.length<2||!(doorAmt(c)>0||(c.paie==='dest'&&!(+c.prix))))return '';
   const def=c.paie==='dest'&&(c.mode==='wave'||c.mode==='om')&&o.some(x=>x[0]===c.mode)?c.mode:'cash';
   return grp('Le client paie comment ?',chips('lv_pay',o,def))+'<div id="lv_paybox">'+payBox(def,payNow(c))+'</div>';}
-function updPay(){const f=$('fLivre')||$('fSoloLivre')||$('fRecup'),b=$('lv_paybox');if(!f||!b)return;const c=crs(f.dataset.id);if(c)b.innerHTML=payBox(fv('lv_pay')||'cash',f.id==='fRecup'?+c.prix||0:payNow(c));}
+function updPay(){const f=$('fLivre')||$('fSoloLivre')||$('fRecup'),b=$('lv_paybox');updShow();if(!f||!b)return;const c=crs(f.dataset.id);if(c)b.innerHTML=payBox(fv('lv_pay')||'cash',f.id==='fRecup'?+c.prix||0:payNow(c));}
+// ----- « Payer Wave / Orange Money » : le client paie la course (payée par l'expéditeur), on lui montre le code QR du patron -----
+// Rien à faire si le patron n'a pas mis son Wave / Orange Money dans Réglages : le bloc n'apparaît pas.
+let PAYSHOW='';
+const payAmt=c=>{let px=+c.prix||0;if(!px){const v=fv('lv_px');px=v==='autre'?Math.round(num(fv('lv_prix'))):(+v||0);}return px>0?px:0;};
+function showBlock(c){PAYSHOW='';if(payBlock(c)||c.payRec||c.payPre)return '';
+  const d=payOpts().filter(x=>x[0]!=='cash');
+  if(!d.length)return canAdmin()?'<div class="hint">💡 Pour montrer ici le code QR Wave / Orange Money du client : ajoutez-le dans Réglages.</div>':'';
+  return grp('Le client paie par Wave / Orange Money ?','<div class="row">'+d.map(([k])=>'<button type="button" class="b b-line" data-a="payShow" data-v="'+k+'" aria-pressed="false">📱 Payer '+MODEP[k]+'</button>').join('')+'</div>')+'<div id="lv_showbox"></div>';}
+function updShow(){const f=$('fLivre')||$('fSoloLivre'),b=$('lv_showbox');if(!f||!b)return;const c=crs(f.dataset.id);if(!c)return;
+  b.innerHTML=PAYSHOW?payBox(PAYSHOW,payAmt(c)):'';
+  document.querySelectorAll('[data-a="payShow"]').forEach(x=>{const on=x.dataset.v===PAYSHOW;x.setAttribute('aria-pressed',String(on));x.classList.toggle('b-go',on);x.classList.toggle('b-line',!on);});}
 function payRecLine(c,admin){if(!c.payRec)return c.payPreNon?'<div class="small" style="color:var(--bad)">✕ Paiement d\'avance pas reçu : le livreur encaisse au ramassage</div>':'';const m=F(+c.payRecM||+c.prix||0);
   if(c.payRec==='non')return '<div class="small" style="color:var(--bad)">✕ Le client n\'a pas payé d\'avance : '+F(c.prix)+' à lui réclamer (pas chez le livreur)</div>';
   if(c.payRec==='cash')return c.payRecNon?'<div class="small" style="color:var(--bad)">✕ Wave / OM du ramassage pas reçu : compté en espèces chez le livreur ('+m+')</div>':'';
@@ -720,7 +731,7 @@ function soloActions(c,open){let h='';const aRec=c.paie!=='dest'&&!c.payRec&&(c.
 function soloLivreSheet(c){
   openSheet('Livrer N° '+(c.no||''),'<form id="fSoloLivre" class="stack" data-id="'+esc(c.id)+'">'+
     (+c.march||(c.paie==='dest'&&+c.prix)?'<div class="cod">💰 À encaisser : '+F((c.paie==='dest'?+c.prix:0)+(+c.march||0))+(+c.march?' (dont '+F(c.march)+' pour le vendeur)':'')+'</div>':'')+
-    (+c.prix?'':prixBlock(c,true))+payBlock(c)+'<button class="b b-done b-big" type="submit">✅ Confirmer la livraison</button></form>');}
+    (+c.prix?'':prixBlock(c,true))+payBlock(c)+showBlock(c)+'<button class="b b-done b-big" type="submit">✅ Confirmer la livraison</button></form>');}
 function courseCard(c,ctx){
   const l=lv(c.lid);const st=ST[c.statut]||ST.nouvelle;const open=c.statut!=='annulee'&&c.statut!=='livree';
   let h='<article class="course s-'+c.statut+'" id="crs-'+esc(c.id)+'"><div class="c-head"><span class="c-no">N° '+(c.no||'…')+'</span><span class="c-meta">'+(c.vocal?'🎤 Vocal':SRC[c.src]||'')+' · '+hhmm(c.t&&c.t.cree)+(zones().length>1&&!V.zf?' · '+esc(c.zone):'')+'</span><span class="pill '+st.cls+'">'+st.t+'</span></div>';
@@ -963,7 +974,7 @@ function livreSheet(c){
   const need=!!c.codeReq,ph=!!(S.ent.photoLiv||c.sansCode);
   openSheet('Livrer N° '+(c.no||''),'<form id="fLivre" class="stack" data-id="'+esc(c.id)+'">'+
     (+c.march||(c.paie==='dest'&&+c.prix)?'<div class="cod">💰 À encaisser : '+F((c.paie==='dest'?+c.prix:0)+(+c.march||0))+(+c.march?' (dont '+F(c.march)+' pour le vendeur)':'')+'</div>':'')+
-    (+c.prix?'':prixBlock(c))+payBlock(c)+
+    (+c.prix?'':prixBlock(c))+payBlock(c)+showBlock(c)+
     (need?'<label class="f">Code de celui qui reçoit<input id="lv_code" class="pinput" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" required></label><div class="hint">Demandez le code à la personne quand elle a le colis en main.</div>':'')+
     '<div class="f"><span>'+(c.sansCode?'Photo du colis livré (obligatoire : colis sans code)':ph?'Photo du colis livré (obligatoire)':'Photo du colis livré (facultatif)')+'</span><label class="b b-line">📷 Prendre la photo<input id="lv_photo" type="file" accept="image/*" capture="environment" hidden></label></div><img id="lv_prev" class="photo-prev" alt="Photo du colis" hidden>'+
     '<button class="b b-done b-big" type="submit">✅ Confirmer la livraison</button></form>');
@@ -1249,6 +1260,7 @@ document.addEventListener('click',async e=>{
   if(a==='payOk'){await doPayOk(id,true,el.dataset.w);render();return;}
   if(a==='payNon'){if(el.dataset.arm!=='1'){el.dataset.arm='1';el.textContent='Sûr ? Pas reçu';return;}await doPayOk(id,false,el.dataset.w);render();return;}
   if(a==='copyNum'){copy(el.dataset.v||'','Numéro copié');return;}
+  if(a==='payShow'){PAYSHOW=PAYSHOW===el.dataset.v?'':el.dataset.v;updShow();return;}
   if(a==='stepCapo'){const c=crs(id);if(!c)return;if(el.dataset.arm!=='1'){el.dataset.arm='1';el.textContent='Sûr ? Touchez encore';return;}
     if(isZoneMgr())await mdo(c.statut==='prise'?'recup':'livre',id,{},'Fait');else doStep(id,c.statut==='prise'?'recuperee':'livree');render();return;}
   if(a==='recu'){const c=crs(id);if(!c)return;const t=recuText(c);openSheet('Reçu N° '+(c.no||''),'<div class="card" style="white-space:pre-wrap;user-select:all">'+esc(t)+'</div><div class="row" style="margin-top:10px"><button class="b b-line" data-a="copyTxt" data-t="'+esc(t)+'">Copier</button>'+(c.cli&&c.cli.tel?'<a class="b b-go" target="_blank" rel="noopener" href="'+waLink(c.cli.tel,t)+'">💬 Envoyer au client</a>':'')+'</div>');return;}
@@ -1385,6 +1397,8 @@ document.addEventListener('submit',async e=>{
       if(px==='autre'){prix=Math.round(num(fv('lv_prix')));if(prix<=0){toast('Écrivez le prix');return;}}else if(px!=='patron')prix=+px;}
     const pay=fv('lv_pay'),door=(c.paie==='dest'?(prix||+c.prix||0):0)+(+c.march||0),p={};if(prix>0)p.prix=prix;
     if(['cash','wave','om'].includes(pay)&&door>0)Object.assign(p,{payLiv:pay,payLivM:door},pay!=='cash'?{payOk:true}:{});
+    // le client a payé la course par Wave / Orange Money (bouton « Payer ») : la caisse le compte comme argent déjà chez le patron
+    if(PAYSHOW&&c.paie!=='dest'&&!c.payRec&&!c.payPre&&((+c.prix||prix)>0))p.mode=PAYSHOW;
     closeSheet();if(Object.keys(p).length)put('courses',c.id,p);doStep(c.id,'livree');render();return;}
   if(f.id==='fLivre'){const c=crs(f.dataset.id);if(!c)return;const code=digits(fv('lv_code')),im=$('lv_prev'),photo=im&&im.dataset.u?im.dataset.u.split(',')[1]:'';
     let prix=0;if(!(+c.prix)){const px=fv('lv_px');if(!px){toast('Choisissez le prix de la course');return;}
