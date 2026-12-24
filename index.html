@@ -910,7 +910,7 @@ function capoReglages(app){
   const f=ACC&&ACC.formule||'essentiel';const FN={essentiel:'Essentiel · 5 000 F/mois · 3 livreurs, 1 zone',pro:'Pro · 10 000 F/mois · 10 livreurs, 3 zones',premium:'Premium · 15 000 F/mois · sans limite'};
   app.innerHTML=accBanner()+
     '<h3 style="margin-top:4px">Lien pour vos clients</h3><div class="card stack">'+(link?'<div class="linkbox">'+esc(link)+'</div><div class="row"><button class="b b-line b-sm" data-a="copyLink">Copier</button><a class="b b-go b-sm" target="_blank" rel="noopener" href="'+waShare('Pour vos livraisons et moto-taxi avec '+(e.nom||'nous')+' : envoyez un vocal ou écrivez ici 👉 '+link)+'">💬 Partager sur WhatsApp</a><button class="b b-line b-sm" data-a="codeEdit">Changer le nom du lien</button></div><div class="hint">Mettez ce lien dans votre statut WhatsApp, sur TikTok et Instagram. Les demandes arrivent toutes seules dans Courses.</div>':'<div class="hint">Dans la démo il n\'y a pas de lien. Créez votre compte pour avoir le vôtre.</div>')+'</div>'+
-    (link?'<h3>Lien pour vos boutiques</h3><div class="card stack"><div class="linkbox">'+esc(SITE+'boutique.html?c='+ACC.code)+'</div><div class="row"><button class="b b-line b-sm" data-a="copyLinkBoutique">Copier</button><a class="b b-go b-sm" target="_blank" rel="noopener" href="'+waShare('Boutiques : écrivez ici le numéro de votre client, le livreur l\'appelle et livre 👉 '+SITE+'boutique.html?c='+ACC.code)+'">💬 Partager sur WhatsApp</a></div><div class="hint">Pour les boutiques qui vous envoient des clients : elles écrivent le numéro, touchent « Envoyer », et le livreur appelle le client directement. Pas de mot de passe.</div></div>':'')+
+    (link?'<h3>Lien pour vos boutiques</h3><div class="card stack"><div class="linkbox">'+esc(SITE+'boutique.html?c='+ACC.code)+'</div><div class="row"><button class="b b-line b-sm" data-a="copyLinkBoutique">Copier</button><button class="b b-line b-sm" data-a="flyer">🖼️ Volantino</button><a class="b b-go b-sm" target="_blank" rel="noopener" href="'+waShare('Boutiques : écrivez ici le numéro de votre client, le livreur l\'appelle et livre 👉 '+SITE+'boutique.html?c='+ACC.code)+'">💬 Partager sur WhatsApp</a></div><div class="hint">Pour les boutiques qui vous envoient des clients : elles écrivent le numéro, touchent « Envoyer », et le livreur appelle le client directement. Pas de mot de passe.</div></div>':'')+
     '<h3>Votre société</h3><form id="fEnt" class="card stack"><label class="f">Nom<input id="e_nom" value="'+esc(e.nom)+'"></label><label class="f">Numéro WhatsApp des clients<input id="e_tel" inputmode="tel" value="'+esc(telFmt(e.tel))+'"></label><button class="b b-sun" type="submit">Enregistrer</button></form>'+
     '<h3>Wave et Orange Money</h3><form id="fPay" class="card stack"><div class="hint">Vos numéros et codes QR. Si le client paie à la livraison par Wave ou Orange Money, le livreur lui montre votre code QR et votre numéro : l\'argent arrive directement chez vous, pas chez le livreur.</div>'+
     '<div class="grid2"><label class="f">Wave<input id="e_wave" inputmode="tel" value="'+esc(e.wave?telFmt(e.wave):'')+'" placeholder="77 000 00 00"></label><label class="f">Orange Money<input id="e_om" inputmode="tel" value="'+esc(e.om?telFmt(e.om):'')+'" placeholder="77 000 00 00"></label></div>'+
@@ -1289,6 +1289,8 @@ document.addEventListener('click',async e=>{
   if(a==='imgDel'){put('set','ent',{[el.dataset.v]:''});render();return;}
   if(a==='copyLink'){copy(SITE+'commande.html?c='+ACC.code,'Lien copié');return;}
   if(a==='copyLinkBoutique'){copy(SITE+'boutique.html?c='+ACC.code,'Lien copié');return;}
+  if(a==='flyer'){flyerOpen();return;}
+  if(a==='flyerShare'){flyerShare();return;}
   if(a==='codeEdit'){openSheet('Nom du lien','<form id="fCode" class="stack"><label class="f">Le mot à la fin du lien<input id="c_code" value="'+esc(ACC.code)+'" autocapitalize="none"></label><div class="hint">Lettres, chiffres et tirets. Attention : l\'ancien lien et l\'accès des livreurs changent aussi. Renvoyez-leur l\'accès.</div><div class="err" id="c_err"></div><button class="b b-sun b-big" type="submit">Enregistrer</button></form>');return;}
   if(a==='pushOn'){pushEnable();return;}
   if(a==='pushTest'){pushTest();return;}
@@ -1423,6 +1425,71 @@ function livHome(code){if(!code)return;try{const base=location.href.split(/[?#]/
   document.querySelectorAll('link[rel="manifest"]').forEach(l=>l.remove());
   const l=document.createElement('link');l.rel='manifest';l.href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(mf));document.head.appendChild(l);
   const t=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(t)t.content='Livreur';}catch(e){}}
+// ===== Volantino pour les boutiques : une image 1080×1350 dessinée avec les données de la société (nom, logo, lien + code QR) =====
+// Pas de numéro de téléphone : la boutique passe par le lien, le livreur appelle le client.
+let FLY=null;
+const flyImg=(src,cors)=>new Promise((ok,ko)=>{const i=new Image();if(cors)i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=ko;i.src=src;});
+function flyRR(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath();}
+function flyWrap(x,t,maxW){const out=[];let cur='';String(t).split(' ').forEach(w=>{const n=cur?cur+' '+w:w;if(cur&&x.measureText(n).width>maxW){out.push(cur);cur=w;}else cur=n;});if(cur)out.push(cur);return out;}
+async function flyerBuild(){
+  const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+  const F='system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif',link=SITE+'boutique.html?c='+ACC.code;
+  x.fillStyle='#0E2A57';x.fillRect(0,0,W,H);x.textBaseline='alphabetic';x.textAlign='left';
+  // logo de la société (sinon le logo Teranga Livraison)
+  let lg=null,own=false;const u=S.ent.logo;
+  if(imgOk(u)){try{lg=await flyImg(u,!/^data:/.test(u));own=true;}catch(e){lg=null;}}
+  if(!lg){lg=await flyImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">'+LOGO_IN+'</svg>'));own=false;}
+  x.save();flyRR(x,64,72,96,96,own?48:24);x.clip();
+  if(own){const s=Math.max(96/lg.width,96/lg.height),w=lg.width*s,h=lg.height*s;x.drawImage(lg,64+(96-w)/2,72+(96-h)/2,w,h);}else x.drawImage(lg,64,72,96,96);
+  x.restore();
+  // nom de la société (réduit si long)
+  const nom=String(S.ent.nom||'Teranga Livraison');let fs=46;x.font='800 '+fs+'px '+F;while(fs>26&&x.measureText(nom).width>780){fs-=2;x.font='800 '+fs+'px '+F;}
+  x.fillStyle='#FFFFFF';x.fillText(nom,182,112);
+  x.font='600 26px '+F;x.fillStyle='#C9D6EE';x.fillText('Livraison à moto',182,152);
+  // titre
+  let hs=86;const t1='Vos clients ont',a='besoin d\'un ',b='livreur',c=' ?';
+  const meas=s=>{x.font='800 '+hs+'px '+F;return x.measureText(s).width;};
+  while(hs>56&&meas(a+b+c)>W-128)hs-=2;
+  x.font='800 '+hs+'px '+F;x.fillStyle='#FFFFFF';x.fillText(t1,64,300);
+  let px=64;x.fillText(a,px,300+hs*1.08);px+=x.measureText(a).width;x.fillStyle='#FFC21A';x.fillText(b,px,300+hs*1.08);px+=x.measureText(b).width;x.fillStyle='#FFFFFF';x.fillText(c,px,300+hs*1.08);
+  x.font='600 36px '+F;x.fillStyle='#E3EAF7';flyWrap(x,'Envoyez-nous leur numéro : le livreur appelle le client et livre.',W-128).forEach((l,i)=>x.fillText(l,64,300+hs*1.08+66+i*48));
+  // carte du code QR
+  x.fillStyle='#FFFFFF';flyRR(x,64,640,380,456,32);x.fill();
+  let svg=QR.svg(link).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ');const n=+(svg.match(/viewBox="0 0 (\d+)/)||[0,45])[1],sc=Math.max(1,Math.floor(324/n)),qs=n*sc;
+  const qi=await flyImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg));x.imageSmoothingEnabled=false;x.drawImage(qi,64+(380-qs)/2,668,qs,qs);x.imageSmoothingEnabled=true;
+  x.fillStyle='#0F1B2E';x.textAlign='center';x.font='800 29px '+F;flyWrap(x,'Scannez pour envoyer un client',330).forEach((l,i)=>x.fillText(l,254,1020+i*34));x.textAlign='left';
+  // les 3 étapes
+  [['1','Scannez le code ou ouvrez le lien',690],['2','Écrivez le numéro de votre client',810],['3','Touchez « Envoyer au livreur »',930]].forEach(([k,t,y])=>{
+    x.fillStyle='#FFC21A';x.beginPath();x.arc(516,y,32,0,Math.PI*2);x.fill();
+    x.fillStyle='#2A1E00';x.textAlign='center';x.font='800 34px '+F;x.fillText(k,516,y+12);x.textAlign='left';
+    x.fillStyle='#FFFFFF';x.font='700 31px '+F;const ls=flyWrap(x,t,430),y0=y-(ls.length-1)*19+10;ls.forEach((l,i)=>x.fillText(l,564,y0+i*38));});
+  x.fillStyle='#16397A';flyRR(x,484,1005,532,91,20);x.fill();
+  x.fillStyle='#E3EAF7';x.font='600 26px '+F;flyWrap(x,'Pas de mot de passe. Pas d\'application à installer.',490).forEach((l,i)=>x.fillText(l,504,1043+i*33));
+  // lien en bas
+  x.fillStyle='#2D4A7C';x.fillRect(64,1188,W-128,2);
+  x.fillStyle='#C9D6EE';x.font='600 24px '+F;x.fillText('Ou tapez ce lien dans votre navigateur :',64,1232);
+  const lt=link.replace(/^https:\/\//,'');let ls2=32;x.font='800 '+ls2+'px '+F;while(ls2>18&&x.measureText(lt).width>W-128){ls2-=1;x.font='800 '+ls2+'px '+F;}
+  x.fillStyle='#FFC21A';x.fillText(lt,64,1276);
+  return cv;
+}
+async function flyerOpen(){
+  if(!ACC||!ACC.code||ACC.demo){toast('Le volantino est disponible avec votre compte');return;}
+  openSheet('Volantino pour les boutiques','<div style="text-align:center;padding:30px 0"><span class="spin"></span></div>');
+  try{
+    const cv=await flyerBuild(),blob=await new Promise((ok,ko)=>cv.toBlob(b=>b?ok(b):ko(new Error('toBlob')),'image/png'));
+    if(FLY&&FLY.url)URL.revokeObjectURL(FLY.url);FLY={blob,url:URL.createObjectURL(blob),name:'volantino-boutiques-'+String(ACC.code).replace(/[^a-z0-9-]+/gi,'')+'.png'};
+    openSheet('Volantino pour les boutiques','<div class="stack"><img src="'+FLY.url+'" alt="Volantino pour les boutiques" style="width:100%;border-radius:14px;display:block">'+
+      '<button class="b b-go b-big" data-a="flyerShare">📲 Enregistrer / Partager</button>'+
+      '<a class="b b-line" href="'+FLY.url+'" download="'+esc(FLY.name)+'">⬇️ Télécharger l\'image</a>'+
+      '<div class="hint">Sur iPhone : dans le menu qui s\'ouvre, touchez « Enregistrer l\'image » ou choisissez WhatsApp. Le volantino contient le nom de votre société, votre logo et le code QR de votre lien. Il n\'y a pas de numéro de téléphone.</div></div>');
+  }catch(e){closeSheet();toast('Le volantino ne s\'est pas créé : réessayez');}
+}
+async function flyerShare(){
+  if(!FLY)return;const f=new File([FLY.blob],FLY.name,{type:'image/png'});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Volantino boutiques'});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+  toast('Touchez « Télécharger », ou gardez le doigt sur l\'image');
+}
+
 // ===== Étiquettes des colis (facultatives) : à coller sur le colis, avec un code QR que l'on scanne =====
 // petit générateur de code QR (octets, correction M, versions 1 à 10 : assez pour le lien d'un colis)
 const QR=(()=>{
